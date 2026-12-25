@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Снежная Орфография</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #game-container {
+            display: flex;
+            width: 90%;
+            max-width: 1000px;
+            height: 85vh;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border: 2px solid #fff;
+            position: relative;
+        }
+
+        #snowman-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at bottom, #fff 0%, transparent 70%);
+            border-right: 1px solid #eee;
+        }
+
+        #play-area {
+            flex: 1.2;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        h2 {
+            color: #5D6D7E;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-weight: normal;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 1rem;
+        }
+
+        .word-display {
+            font-size: 2.5rem;
+            letter-spacing: 6px;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+            font-weight: bold;
+            min-height: 60px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .letter-slot {
+            display: inline-block;
+            width: 40px;
+            height: 50px;
+            border-bottom: 3px solid #3498db;
+            margin: 0 3px;
+            text-align: center;
+            line-height: 50px;
+            color: #2980b9;
+            transition: all 0.3s;
+        }
+
+        .letter-slot.filled {
+            border-bottom-color: #27ae60;
+            transform: scale(1.1);
+            color: #27ae60;
+        }
+
+        .letter-slot.static {
+            border-bottom: none;
+            color: #7f8c8d;
+        }
+
+        .letters-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .letter-btn {
+            width: 45px;
+            height: 45px;
+            font-size: 1.4rem;
+            border: none;
+            border-radius: 10px;
+            background: white;
+            color: #2c3e50;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #bdc3c7;
+            transition: transform 0.1s;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .letter-btn:hover { background: #f7f9f9; }
+        
+        .letter-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .check-btn {
+            width: 80%;
+            padding: 15px;
+            font-size: 1.5rem;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #219150;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        .check-btn:active {
+            transform: translateY(5px);
+            box-shadow: none;
+        }
+
+        .check-btn:disabled {
+            background: #bdc3c7;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        svg {
+            width: 80%;
+            height: auto;
+            max-height: 450px;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));
+        }
+        
+        .snowman-part {
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            transform-origin: center bottom;
+        }
+        
+        .hidden {
+            opacity: 0;
+            transform: translateY(50px) scale(0.5);
+            pointer-events: none;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .shake { animation: shake 0.4s; }
+
+        #message-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            z-index: 100;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border-radius: 20px;
+        }
+        
+        #message-title { font-size: 2.5rem; color: #2c3e50; margin-bottom: 10px; font-weight: bold; }
+        #message-text { font-size: 1.3rem; color: #7f8c8d; margin-bottom: 20px; }
+        
+        .restart-btn {
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 850px) {
+            #game-container { flex-direction: column; height: 95vh; overflow-y: auto; }
+            #snowman-area { flex: 0 0 35%; border-right: none; border-bottom: 1px solid #eee; }
+            #play-area { flex: 1; padding: 20px; }
+            .word-display { font-size: 1.8rem; }
+            .letter-btn { width: 35px; height: 35px; font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="snowman-area">
+        <svg viewBox="0 0 400 500" id="snowman-svg">
+            <ellipse cx="200" cy="480" rx="100" ry="15" fill="rgba(0,0,0,0.1)" />
+            
+            <g id="part-body" class="snowman-part">
+                <circle cx="200" cy="380" r="80" fill="white" stroke="#eee" stroke-width="2"/>
+                <circle cx="200" cy="350" r="6" fill="#333" />
+                <circle cx="200" cy="380" r="6" fill="#333" />
+                <circle cx="200" cy="410" r="6" fill="#333" />
+            </g>
+
+            <g id="part-mid" class="snowman-part">
+                 <circle cx="200" cy="250" r="65" fill="white" stroke="#eee" stroke-width="2"/>
+            </g>
+
+            <g id="part-arms" class="snowman-part">
+                <path d="M135,250 L70,210 M90,220 L80,190 M100,230 L90,250" stroke="#8B4513" stroke-width="5" stroke-linecap="round"/>
+                <path d="M265,250 L330,210 M310,220 L320,190 M300,230 L310,250" stroke="#8B4513" stroke-width="5" stroke-linecap="round"/>
+            </g>
+
+            <g id="part-scarf" class="snowman-part">
+                <path d="M145,220 Q200,250 255,220 L255,240 Q200,270 145,240 Z" fill="#2ecc71" />
+                <path d="M230,235 L240,310 L210,310 L215,230" fill="#27ae60" />
+                <line x1="215" y1="250" x2="235" y2="250" stroke="#2ecc71" stroke-width="3"/>
+                <line x1="218" y1="270" x2="238" y2="270" stroke="#2ecc71" stroke-width="3"/>
+            </g>
+
+            <g id="part-head" class="snowman-part">
+                <circle cx="200" cy="140" r="50" fill="white" stroke="#eee" stroke-width="2"/>
+                <circle cx="180" cy="130" r="4" fill="#333" />
+                <circle cx="220" cy="130" r="4" fill="#333" />
+                
+                <!-- ТРИ ВАРИАНТА РТА -->
+                <path id="mouth-happy" d="M185,155 Q200,170 215,155" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                <path id="mouth-neutral" d="M185,160 L215,160" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" style="display:none"/>
+                <path id="mouth-sad" d="M185,165 Q200,150 215,165" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" style="display:none"/>
+            </g>
+
+            <g id="part-nose" class="snowman-part">
+                <polygon points="200,145 235,155 200,165" fill="#e67e22" />
+            </g>
+
+            <g id="part-hat" class="snowman-part">
+                <rect x="145" y="95" width="110" height="12" rx="4" fill="#c0392b" />
+                <path d="M155,95 L165,30 L235,30 L245,95 Z" fill="#e74c3c" />
+                <circle cx="200" cy="30" r="12" fill="#c0392b" />
+                <text x="175" y="70" fill="white" font-size="14" text-anchor="middle">❄</text>
+                <text x="200" y="60" fill="white" font-size="14" text-anchor="middle">❄</text>
+                <text x="225" y="70" fill="white" font-size="14" text-anchor="middle">❄</text>
+            </g>
+        </svg>
+
+        <div id="message-overlay">
+            <div id="message-title"></div>
+            <div id="message-text"></div>
+            <button class="restart-btn" onclick="handleRestart()">Продолжить</button>
+        </div>
+    </div>
+
+    <div id="play-area">
+        <h2>Словарные слова</h2>
+        <div class="word-display" id="word-container"></div>
+        <div class="letters-panel" id="letters-container"></div>
+        <button class="check-btn" id="check-btn" onclick="checkAnswer()" disabled>Проверить</button>
+    </div>
+</div>
+
+<script>
+    const wordsList = [
+        "аккомпанемент", "вестибюль", "деликатес", "кардинальный", 
+        "катастрофа", "палисадник", "спартакиада", "терраса", 
+        "трясина", "экстремальный"
+    ];
+
+    const vowels = "аоуыэёюяие"; 
+    
+    let currentWordIndex = 0;
+    let currentTargets = []; 
+    let userInputs = {};     
+    let mistakes = 0; // Глобальный счетчик ошибок для текущего уровня
+    
+    const snowmanPartsOrder = [
+        "part-hat", "part-scarf", "part-nose", 
+        "part-arms", "part-head", "part-mid", "part-body"
+    ];
+
+    function initGame() {
+        loadWord(currentWordIndex);
+    }
+
+    function loadWord(index) {
+        if (index >= wordsList.length) {
+            showOverlay("Молодец!", "Кодовое слово — ПАМЯТЬ", true);
+            return;
+        }
+
+        const word = wordsList[index];
+        currentTargets = [];
+        userInputs = {};
+        // ВАЖНО: mistakes НЕ сбрасываем здесь! Ошибки накапливаются в рамках одного "захода".
+        // Но если мы хотим, чтобы снеговик начинал каждое слово с тем состоянием, 
+        // в котором закончил предыдущее, то ничего делать не нужно.
+        // Если же вы хотите, чтобы снеговик "восстанавливался" только при полном прохождении - 
+        // это сложнее. Обычно в таких играх mistakes сбрасывается на НОВОЕ слово, 
+        // но ЧАСТИ СНЕГОВИКА остаются скрытыми навсегда до рестарта всей игры.
+        
+        // Давайте сделаем так: mistakes сбрасывается на 0 для нового слова (чтобы можно было ошибаться),
+        // но ВИДИМОСТЬ частей снеговика управляется отдельным массивом или просто классами, которые мы НЕ снимаем.
+
+        for (let i = 0; i < word.length; i++) {
+            if (vowels.includes(word[i])) {
+                currentTargets.push(i);
+            }
+        }
+
+        // Мы НЕ вызываем resetSnowman() здесь! 
+        // Мы только готовим интерфейс слова.
+        document.getElementById('message-overlay').style.display = 'none';
+
+        const container = document.getElementById('word-container');
+        container.innerHTML = '';
+        
+        word.split('').forEach((char, i) => {
+            const span = document.createElement('span');
+            if (currentTargets.includes(i)) {
+                span.className = 'letter-slot';
+                span.dataset.idx = i;
+                span.textContent = '_';
+            } else {
+                span.className = 'letter-slot static';
+                span.textContent = char;
+            }
+            container.appendChild(span);
+        });
+
+        generateVowelButtons();
+        updateButtonState();
+        
+        // При старте нового слова возвращаем улыбку, если снеговик еще жив
+        // (Но части тела остаются потерянными!)
+        if (!isGameOver()) {
+             setMood('happy');
+        }
+    }
+    
+    function isGameOver() {
+        return mistakes >= snowmanPartsOrder.length;
+    }
+
+    function generateVowelButtons() {
+        const panel = document.getElementById('letters-container');
+        panel.innerHTML = '';
+        const uniqueVowels = [...new Set(vowels.split(''))]; 
+        
+        uniqueVowels.forEach(char => {
+            const btn = document.createElement('button');
+            btn.className = 'letter-btn';
+            btn.textContent = char.toUpperCase();
+            btn.onclick = () => handleInput(char);
+            panel.appendChild(btn);
+        });
+    }
+
+    function handleInput(char) {
+        if (isGameOver()) return;
+        
+        let filledCount = Object.keys(userInputs).length;
+        if (filledCount >= currentTargets.length) return; 
+
+        const targetIndex = currentTargets[filledCount];
+        userInputs[targetIndex] = char;
+
+        const slots = document.querySelectorAll('.letter-slot:not(.static)');
+        slots[filledCount].textContent = char.toUpperCase();
+        slots[filledCount].classList.add('filled');
+
+        updateButtonState();
+    }
+
+    function updateButtonState() {
+        const btn = document.getElementById('check-btn');
+        btn.disabled = (Object.keys(userInputs).length !== currentTargets.length);
+    }
+
+    function checkAnswer() {
+        if (isGameOver()) return;
+
+        const word = wordsList[currentWordIndex];
+        let isCorrect = true;
+
+        currentTargets.forEach(idx => {
+            if (userInputs[idx] !== word[idx]) {
+                isCorrect = false;
+            }
+        });
+
+        if (isCorrect) {
+            // ПРАВИЛЬНО: Улыбаемся и переходим дальше
+            setMood('happy');
+            setTimeout(() => {
+                currentWordIndex++;
+                loadWord(currentWordIndex);
+            }, 600);
+            
+        } else {
+            // ОШИБКА
+            mistakes++;
+            makeMistake();
+            setTimeout(resetInputs, 600);
+        }
+    }
+
+    function makeMistake() {
+        const container = document.getElementById('game-container');
+        container.classList.remove('shake');
+        void container.offsetWidth; 
+        container.classList.add('shake');
+        
+        // ЛОГИКА ЭМОЦИЙ (сохраняется до следующего правильного ответа)
+        if (mistakes === 1 || mistakes === 2) {
+            setMood('neutral'); 
+        } else if (mistakes >= 3) {
+            setMood('sad'); 
+        }
+        
+        // Исчезновение частей (НЕВОЗВРАТНОЕ до конца игры)
+        if (mistakes <= snowmanPartsOrder.length) {
+            const partId = snowmanPartsOrder[mistakes - 1];
+            const el = document.getElementById(partId);
+            if(el) el.classList.add('hidden');
+        }
+        
+        if (isGameOver()) {
+            setTimeout(() => {
+                showOverlay("Ой-ой!", "Снеговик растаял... Попробуй еще раз!", false);
+            }, 800);
+        }
+    }
+
+    function setMood(mood) {
+        document.getElementById('mouth-happy').style.display = (mood === 'happy') ? 'block' : 'none';
+        document.getElementById('mouth-neutral').style.display = (mood === 'neutral') ? 'block' : 'none';
+        document.getElementById('mouth-sad').style.display = (mood === 'sad') ? 'block' : 'none';
+    }
+
+    function resetInputs() {
+        if (isGameOver()) return;
+
+        userInputs = {};
+        const slots = document.querySelectorAll('.letter-slot:not(.static)');
+        slots.forEach(s => {
+            s.textContent = '_';
+            s.classList.remove('filled');
+        });
+        
+        // ВАЖНО: Мы НЕ меняем настроение здесь! 
+        // Оно остается таким, каким стало после ошибки (neutral или sad),
+        // пока ученик не введет правильное слово.
+        
+        updateButtonState();
+    }
+
+    // Эта функция вызывается ТОЛЬКО при полном рестарте игры (кнопка "Начать заново")
+    function fullReset() {
+        mistakes = 0;
+        currentWordIndex = 0;
+        snowmanPartsOrder.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) el.classList.remove('hidden');
+        });
+        setMood('happy');
+        loadWord(0);
+    }
+
+    function showOverlay(title, text, isWin) {
+        const overlay = document.getElementById('message-overlay');
+        document.getElementById('message-title').textContent = title;
+        document.getElementById('message-title').style.color = isWin ? "#27ae60" : "#e74c3c";
+        document.getElementById('message-text').textContent = text;
+        
+        const btn = overlay.querySelector('.restart-btn');
+        if (isWin) {
+            btn.textContent = "Начать заново";
+            btn.onclick = fullReset;
+        } else {
+            btn.textContent = "Попробовать снова";
+            btn.onclick = fullReset; // При проигрыше тоже полный сброс
+        }
+        
+        overlay.style.display = 'flex';
+    }
+
+    function handleRestart() {}
+
+    initGame();
+</script>
+</body>
+</html>
